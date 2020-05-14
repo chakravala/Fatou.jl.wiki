@@ -1,8 +1,30 @@
-## What is `Fatou`
+# What is `Fatou`
 
 [![Build Status](https://travis-ci.org/chakravala/Fatou.jl.svg?branch=master)](https://travis-ci.org/chakravala/Fatou.jl) [![Build status](https://ci.appveyor.com/api/projects/status/mdathjmu7jg57u77?svg=true)](https://ci.appveyor.com/project/chakravala/fatou-jl) [![Coverage Status](https://coveralls.io/repos/github/chakravala/Fatou.jl/badge.svg?branch=master)](https://coveralls.io/github/chakravala/Fatou.jl?branch=master) [![codecov.io](http://codecov.io/github/chakravala/Fatou.jl/coverage.svg?branch=master)](http://codecov.io/github/chakravala/Fatou.jl?branch=master)
 
 Julia package for Fatou sets. Install using `Pkg.add("Fatou")` in Julia. See [Explore Fatou sets & Fractals](https://github.com/chakravala/Fatou.jl/wiki/Explore-Fatou-sets-&-fractals) in Wiki for detailed *examples*. This package provides: `fatou`, `juliafill`, `mandelbrot`, `newton`, `basin`, `plot`, and `orbit`; along with various internal functionality using `Reduce` and Julia expressions to help compute `Fatou.FilledSet` efficiently. Full documentation is included. The `fatou` function can be applied to a `Fatou.Define` object to produce a `Fatou.FilledSet`, which can then be passed as an argument to the `plot` function of `PyPlot`. Creation of `Fatou.Define` objects is done via passing a function expression (in variables `z`, `c`) and optional keyword arguments to `juliafill`, `mandelbrot`, and `newton`.
+
+## Background
+
+This package enables users of Julia lang to easily generate, explore, and share fractals of Julia, Mandelbrot, and Newton type. The name Fatou comes from the mathematician after whom the Fatou sets are named. Note that the Julia language is not named after the mathematician Julia after whom the Julia sets are named. This is a mere coincidence.
+
+**Definition** *(Julia set)*: For any holomorphic function on a complex plane, the boundary of the set of points whose result diverges when function is iteratively evaluated at points.
+
+**Definition** *(Fatou set)*: The Julia set’s complement is the set of fixed limit points from holomorphic recursion.
+
+**Definition** *(Mandelbrot set)*: The set of points on a complex parameter space for which the holomorphic recursion does not go to infinity from a common starting point `z0`.
+
+**Definition** *(Newton fractal)*: The Julia/Fatou set obtained from the recursion of the Newton method `z↦z−m⋅f(z)/f′(z)` applied to a holomorphic function.
+
+The package has essentially two different plotting modes controlled by the `iter` boolean keyword, which toggles whether to color the image by iteration count or whether to use a default (or custom) limit-value coloring function.
+
+The number of Julia threads available is detected at the startup and is reported it back. When a specified Fatou set is computed, multi-threading is used to compute the pixels.
+Since each pixel is independent of any other pixel, it doesn’t matter in what order or on how many threads it is computed, the more you use the faster it is.
+The environment variable `JULIA_NUM_THREADS` is used to enable multi-threading for more than 1 thread.
+
+Please share your favorite fractals as `Fatou` snippet in the [discussion thread](https://discourse.julialang.org/t/ann-fatou-jl-easily-share-julia-fractals)!
+
+## Example details & plotting
 
 `Fatou.Define` provides the following optional keyword arguments:
 
@@ -24,6 +46,13 @@ orbit::Int  = 0,                    # orbit cobweb depth
 depth::Int  = 1,                    # depth of function composition
 cmap::String= ""                    # imshow color map
 ```
+
+A Fatou set is a collection of complex valued orbits of an iterated function. To help illustrate this, an additional feature is a plot function designed to visualize real-valued-orbits.
+`Fatou` can be initialized with `using Fatou, PyPlot` or `ImageInTerminal`.
+
+When `using ImageInTerminal`, the display of a `Fatou.FilledSet` will be plotted automatically in the terminal.
+The `orbit` method also has optional `UnicodePlots` compatibility.
+Additional plotting support can be added via Pull-Request by adding another `Requires` script to the `__init__()` function definition.
 
 **Basic Usage** (filled-in Julia set)
 
@@ -53,7 +82,7 @@ mandelbrot(:(z^2+c),n=800,N=20,∂=[-1.91,0.51,-1.21,1.21],cmap="gist_earth") |>
 
 ![img/mandelbrot.png](img/mandelbrot.png)
 
-**Generalized Newton basin fractals**
+### Generalized Newton basin fractals
 
 Another type are the Julia sets of the generalized Newton's method,
 
@@ -304,3 +333,153 @@ basin(nf,2)
 
 ![img/nf17-iter.png](img/nf17-iter.png)
 ![img/nf17-orbit.png](img/nf17-orbit.png)
+
+### More orbit examples
+
+Orbit example (1):
+
+```Julia
+juliafill("z*exp(1.5*(1-z^2/50))",∂=[0,15],x0=1,orbit=24) |> orbit
+```
+
+![img/o1-orbit.png](img/o1-orbit.png)
+
+Orbit example (2):
+
+```Julia
+juliafill("z*exp(1.5*(1-z/50))",∂=[0,64],x0=1,orbit=10,depth=2) |> orbit
+```
+![img/o2-orbit.png](img/o2-orbit.png)
+
+Orbit example (3):
+
+```Julia
+juliafill("z^2-1",∂=[-2,2],x0=0,orbit=10,depth=5) |> orbit
+juliafill("z^2-1",∂=[-2,2],iter=true,n=800) |> fatou |> plot
+```
+
+![img/o3-orbit.png](img/o3-orbit.png)
+![img/o3-iter.png](img/o3-iter.png)
+
+Orbit example (4):
+
+```Julia
+juliafill("z^2+1.",∂=[-2,2],n=800,cmap="hsv") |> fatou |> plot
+```
+
+![img/o4-limit.png](img/o4-limit.png)
+
+Orbit example (5):
+
+```Julia
+juliafill("cos(z)",∂=[0,2],x0=1.7,orbit=17,depth=3) |> orbit
+juliafill("cos(z)",∂=[0.5,2],n=500) |> fatou |> plot
+```
+
+![img/o5-orbit.png](img/o5-orbit.png)
+![img/o5-limit.png](img/o5-limit.png)
+
+Orbit example (6):
+
+```Julia
+juliafill("z^2-1",∂=[-2,2],x0=sqrt(2),orbit=10,depth=5) |> orbit
+juliafill("z^2-1",∂=[-2,2],cmap="hsv",n=800) |> fatou |> plot
+```
+
+![img/o6-orbit.png](img/o6-orbit.png)
+![img/o6-limit.png](img/o6-limit.png)
+
+Orbit example(7):
+
+```Julia
+juliafill("sin(z)",∂=[0,2],x0=1.7,orbit=128,depth=8) |> orbit
+juliafill("sin(z)",∂=[0,2],n=700) |> fatou |> plot
+```
+
+![img/o7-orbit.png](img/o7-orbit.png)
+![img/o7-limit.png](img/o7-limit.png)
+
+Orbit example (8):
+
+```Julia
+juliafill("z^2-z-4",∂=[-4,4],x0=0.99999999+sqrt(5),orbit=37,depth=3) |> orbit
+juliafill("z^2-z-4",∂=[-3,3],n=500,cmap="gist_earth") |> fatou |> plot
+newton("z^2-z-4",∂=[-4,0],n=700,cmap="RdGy",p=0.5) |> fatou |> plot
+```
+
+![img/o8-orbit.png](img/o8-orbit.png)
+![img/o8-limit.png](img/o8-limit.png)
+![img/o8-roots.png](img/o8-roots.png)
+
+Orbit example (9):
+
+```Julia
+juliafill("(-3/2)*z^2+5z/2+1",∂=[-0.7,2.5],x0=0.001,orbit=37,depth=3) |> orbit
+juliafill("(-3/2)*z^2+5z/2+1",∂=[-0.7,2.5],n=800,iter=true) |> fatou |> plot
+```
+
+![img/o9-orbit.png](img/o9-orbit.png)
+![img/o9-iter.png](img/o9-iter.png)
+
+Orbit example (10):
+
+```Julia
+juliafill("z^2-2",∂=[-2.5,2.5],x0=0.01,orbit=100) |> orbit
+juliafill("z^2-2",∂=[-2.5,2.5],n=500,p=0.1,cmap="ocean") |> fatou |> plot
+```
+
+![img/o10-orbit.png](img/o10-orbit.png)
+![img/o10-limit.png](img/o10-limit.png)
+
+Orbit example (11):
+
+```Julia
+juliafill("2z%1",∂=[0,1],x0=0.3,orbit=70,depth=3) |> orbit
+juliafill("2z%1",∂=[0,1],x0=1/9,orbit=70,depth=3) |> orbit
+```
+
+![img/o11-orbit-1.png](img/o11-orbit-1.png)
+![img/o11-orbit-2.png](img/o11-orbit-2.png)
+
+Orbit example (12):
+
+```Julia
+juliafill("z^3",∂=[0,2],n=500,cmap="ocean") |> fatou |> plot
+```
+
+![img/o12-limit.png](img/o12-limit.png)
+
+Orbit example (13):
+
+```Julia
+juliafill("z^2",∂=[-2.5,2.5],n=500,cmap="nipy_spectral") |> fatou |> plot
+```
+
+![img/o13-limit.png](img/o13-limit.png)
+
+
+Orbit example (14):
+
+```Julia
+juliafill("z^2+1",∂=[-2.5,2.5],n=500,cmap="nipy_spectral") |> fatou |> plot
+```
+
+![img/o14-limit.png](img/o14-limit.png)
+
+Orbit example (15):
+
+```Julia
+juliafill("z^2-2",∂=[-2.5,2.5],n=500,cmap="nipy_spectral") |> fatou |> plot
+```
+![img/o15-limit.png](img/o15-limit.png)
+
+Orbit example (16):
+
+```Julia
+juliafill("sin(2z)",∂=[-0.5pi,pi],x0=1.5,orbit=17,depth=4) |> orbit
+juliafill("sin(2z)",∂=[-0.35pi,0.7pi],n=800,cmap="nipy_spectral") |> fatou |> plot
+```
+
+![img/o16-orbit.png](img/o16-orbit.png)
+![img/o16-limit.png](img/o16-limit.png)
+
